@@ -1,0 +1,13 @@
+# Service（NodePort）: ノードのポートを開けて、クラスタの外から届くようにする
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-nodeport
+spec:
+  type: NodePort
+  selector:
+    app: hello
+  ports:
+    - port: 80
+      targetPort: 8000
+      nodePort: 30080    # 30000〜32767 の範囲。08 の kind-config.yaml でホストに公開済み

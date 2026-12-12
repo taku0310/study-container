@@ -1,0 +1,25 @@
+# Deployment: 「この Pod を常に N 個動かしておいて」という宣言
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello
+spec:
+  replicas: 3                  # 常に 3 つの Pod を動かす
+  selector:
+    matchLabels:
+      app: hello               # このラベルを持つ Pod を「自分の担当」とみなす
+  strategy:
+    type: RollingUpdate        # 少しずつ入れ替える（既定値）
+    rollingUpdate:
+      maxSurge: 1              # 更新中、replicas より最大 1 つ多く作ってよい
+      maxUnavailable: 0        # 更新中も 3 つは必ず動かしておく
+  template:                    # ここから下は Pod の YAML（09 の metadata と spec）とほぼ同じ
+    metadata:
+      labels:
+        app: hello             # selector と一致させる
+    spec:
+      containers:
+        - name: web
+          image: study/hello:1.0
+          ports:
+            - containerPort: 8000

@@ -1,0 +1,54 @@
+# PersistentVolumeClaim: 「1Gi のディスクがほしい」という要求
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data
+spec:
+  accessModes:
+    - ReadWriteOnce        # 1 つのノードから読み書きできる
+  resources:
+    requests:
+      storage: 1Gi
+  # storageClassName を省略すると、クラスタの既定の StorageClass が使われる
+  # （kind では local-path。クラウドならそのクラウドのディスク）
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate         # 古い Pod を消してから新しい Pod を作る（同じディスクを取り合わないため）
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          # 1 秒ごとにディスクへ追記保存する（AOF）
+          args: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+          ports:
+            - containerPort: 6379
+          volumeMounts:
+            - name: data
+              mountPath: /data   # redis はここにデータを書く
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: redis-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+spec:
+  selector:
+    app: redis
+  ports:
+    - port: 6379

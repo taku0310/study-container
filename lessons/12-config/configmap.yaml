@@ -1,0 +1,14 @@
+# ConfigMap: 機密でない設定値をイメージの外に出す
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hello-config
+data:
+  # 環境変数として渡す値
+  GREETING: "こんにちは"
+  APP_ENV: "staging"
+  # ファイルとしてマウントする値（キー名がファイル名になる）
+  settings.ini: |
+    [feature]
+    dark_mode = true
+    max_items = 20

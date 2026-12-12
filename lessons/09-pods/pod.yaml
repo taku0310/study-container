@@ -1,0 +1,13 @@
+# いちばん小さな Kubernetes のリソース: Pod
+apiVersion: v1          # このリソースが属する API のバージョン
+kind: Pod               # リソースの種類
+metadata:
+  name: hello           # クラスタ内（namespace 内）で一意な名前
+  labels:               # 自由に付けられるタグ。検索や Service の振り分けに使う
+    app: hello
+spec:                   # 「あるべき状態」
+  containers:
+    - name: web
+      image: study/hello:1.0   # 08 で kind load したイメージ
+      ports:
+        - containerPort: 8000  # 説明用（docker の EXPOSE と同じで、公開はしない）

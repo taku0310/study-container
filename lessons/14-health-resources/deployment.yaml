@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: hello
+  template:
+    metadata:
+      labels:
+        app: hello
+    spec:
+      containers:
+        - name: web
+          image: study/hello:1.0
+          ports:
+            - containerPort: 8000
+          env:
+            - name: STARTUP_DELAY     # 起動後 10 秒間は /ready が 503 を返す（重い初期化のつもり）
+              value: "10"
+
+          # readiness probe: 「リクエストを受けてよいか」
+          # 失敗中は Service の振り分け先から外される（再起動はしない）
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            periodSeconds: 2
+            failureThreshold: 1
+
+          # liveness probe: 「生きているか」
+          # 続けて失敗するとコンテナを再起動する
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 3
+            failureThreshold: 3        # 3 回（約 9 秒）続けて失敗したら再起動
+
+          # resources: 使う CPU / メモリの量
+          resources:
+            requests:                  # 最低限これだけ確保してほしい（スケジューラが配置に使う）
+              cpu: 50m                 # 50 ミリコア = 0.05 コア
+              memory: 64Mi
+            limits:                    # これ以上は使わせない
+              cpu: 200m                # 超えると CPU を絞られる（遅くなる）
+              memory: 128Mi            # 超えると強制終了される（OOMKilled）
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello
+spec:
+  selector:
+    app: hello
+  ports:
+    - port: 80
+      targetPort: 8000
