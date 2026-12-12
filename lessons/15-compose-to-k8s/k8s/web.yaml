@@ -1,0 +1,56 @@
+# compose.yaml の web サービスに相当
+#   build        → 事前に docker build して kind load（k8s はビルドしない）
+#   environment  → ConfigMap + envFrom
+#   ports        → NodePort Service
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config
+data:
+  REDIS_HOST: redis          # compose の environment: REDIS_HOST: redis
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 3                # compose ではポートが衝突した「3 台」が普通にできる
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: study/compose-web:1.0
+          ports:
+            - containerPort: 5000
+          envFrom:
+            - configMapRef:
+                name: web-config
+          readinessProbe:      # GET / だとカウンタが増えてしまうので、ポートが開いているかだけを見る
+            tcpSocket:
+              port: 5000
+            periodSeconds: 2
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  type: NodePort
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 5000
+      nodePort: 30081        # 08 の kind-config.yaml でホストに公開済み → localhost:30081

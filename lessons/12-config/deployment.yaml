@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hello
+  template:
+    metadata:
+      labels:
+        app: hello
+    spec:
+      containers:
+        - name: web
+          image: study/hello:1.0
+          ports:
+            - containerPort: 8000
+          env:
+            # ConfigMap の 1 キーを環境変数に
+            - name: GREETING
+              valueFrom:
+                configMapKeyRef:
+                  name: hello-config
+                  key: GREETING
+            - name: APP_ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: hello-config
+                  key: APP_ENV
+            # Secret の 1 キーを環境変数に
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hello-secret
+                  key: API_KEY
+          volumeMounts:
+            # ConfigMap をディレクトリとしてマウント（キーごとにファイルができる）
+            - name: config
+              mountPath: /etc/hello
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: hello-config
+            items:
+              - key: settings.ini
+                path: settings.ini

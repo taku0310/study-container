@@ -1,0 +1,33 @@
+# レッスン 10 と同じ Deployment（このレッスン単体で動くように再掲）
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: hello
+  template:
+    metadata:
+      labels:
+        app: hello
+    spec:
+      containers:
+        - name: web
+          image: study/hello:1.0
+          ports:
+            - containerPort: 8000
+---
+# Service（ClusterIP）: クラスタ内からの入口。"hello" という名前で引ける
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello
+spec:
+  type: ClusterIP        # 既定値。クラスタ内だけで使える仮想 IP を持つ
+  selector:
+    app: hello           # このラベルを持つ Pod に振り分ける
+  ports:
+    - port: 80           # Service が受けるポート
+      targetPort: 8000   # Pod（コンテナ）のポート

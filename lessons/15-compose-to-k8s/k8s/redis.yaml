@@ -1,0 +1,62 @@
+# compose.yaml の redis サービスに相当
+#   image / volumes / healthcheck → Deployment + PVC + probe
+#   サービス名 "redis" で引ける   → Service
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data           # compose の volumes: redis-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: ["redis-server", "--appendonly", "yes"]
+          ports:
+            - containerPort: 6379
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:      # compose の healthcheck: redis-cli ping
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 2
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: redis-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis                # web からは "redis:6379" で届く（compose と同じ名前）
+spec:
+  selector:
+    app: redis
+  ports:
+    - port: 6379

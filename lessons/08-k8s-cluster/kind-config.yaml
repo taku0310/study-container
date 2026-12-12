@@ -1,0 +1,13 @@
+# kind で作るクラスタの設定
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: study
+nodes:
+  - role: control-plane
+    # kind のノードは Docker コンテナなので、NodePort をホストに見せるには
+    # ここでポートを公開しておく必要がある（クラスタ作成後には変更できない）
+    extraPortMappings:
+      - containerPort: 30080   # レッスン 11 で使用
+        hostPort: 30080
+      - containerPort: 30081   # レッスン 15 で使用
+        hostPort: 30081
